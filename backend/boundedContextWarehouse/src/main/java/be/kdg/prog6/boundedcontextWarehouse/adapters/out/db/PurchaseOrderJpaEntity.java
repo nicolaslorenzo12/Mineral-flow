@@ -1,0 +1,77 @@
+package be.kdg.prog6.boundedcontextWarehouse.adapters.out.db;
+
+import jakarta.persistence.*;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+@Entity
+@Table(catalog = "Warehouse")
+public class PurchaseOrderJpaEntity {
+
+    @Id
+    private String poNumber;
+    @Column(nullable = false)
+    private UUID shipmentOrderUUID;
+
+    @Column(nullable = false)
+    private UUID sellerUUID;
+
+    @Column(nullable = false)
+    private UUID buyerUUID;
+
+    @Column(nullable = false)
+    private String vesselNumber;
+
+    @Column(nullable = false)
+    private LocalDate purchaseOrderDate;
+
+    @OneToMany(mappedBy = "purchaseOrder", cascade = CascadeType.ALL)
+    private List<OrderLineJpaEntity> orderLines;
+
+    public PurchaseOrderJpaEntity(String poNumber, UUID shipmentOrderUUID,UUID sellerUUID, UUID buyerUuid, String vesselNumber, LocalDate purchaseOrderDate) {
+        this.poNumber = poNumber;
+        this.sellerUUID = sellerUUID;
+        this.buyerUUID = buyerUuid;
+        this.vesselNumber = vesselNumber;
+        this.purchaseOrderDate = purchaseOrderDate;
+        this.shipmentOrderUUID = shipmentOrderUUID;
+    }
+
+    public PurchaseOrderJpaEntity() {
+
+    }
+
+    public String getPoNumber() {
+        return poNumber;
+    }
+
+    public UUID getSellerUUID() {
+        return sellerUUID;
+    }
+
+    public void setSellerUUID(UUID sellerUUID) {
+        this.sellerUUID = sellerUUID;
+    }
+
+    public UUID getBuyerUuid() {
+        return buyerUUID;
+    }
+
+    public String getVesselNumber() {
+        return vesselNumber;
+    }
+
+    public LocalDate getPurchaseOrderDate() {
+        return purchaseOrderDate;
+    }
+
+    public List<OrderLineJpaEntity> getOrderLines() {
+        return orderLines;
+    }
+
+    public UUID getShipmentOrderUUID() {
+        return shipmentOrderUUID;
+    }
+}

@@ -1,0 +1,105 @@
+package be.kdg.prog6.boundedcontextLandside.domain;
+
+import be.kdg.prog6.common.domain.Material;
+import be.kdg.prog6.common.domain.Seller;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+public class DailyCalendar {
+
+    private final LocalDate day;
+    private List<Appointment> appointments;
+
+
+    public DailyCalendar(LocalDate day, List<Appointment> appointments) {
+        this.day = day;
+        this.appointments = appointments;
+    }
+
+    public List<Appointment> getAppointments() {
+        return appointments;
+    }
+
+    public LocalDate getDay() {
+        return day;
+    }
+
+    public void checkIfThereAreMoreThan40AppointmentsAndIfYesThrowException(List<Appointment> appointmentsAtCertainHour){
+        if(appointmentsAtCertainHour.size() == 40){
+            throw new IllegalArgumentException("The limit of 40 appointments per hour has been reached");
+        }
+    }
+
+    public List<Appointment> filterAppointmentsByAppointmentTime(LocalDateTime appointmentTime){
+        int targetHour = appointmentTime.getHour();
+
+        return appointments.stream()
+                .filter(appointment -> appointment.getAppointmentTime().getHour() == targetHour)
+                .collect(Collectors.toList());
+    }
+
+    public Appointment findAppointmentByAppointmentUUID(Appointment.AppointmentUUID appointmentUUID){
+        return this.getAppointments().stream().filter(appointment -> appointment.getAppointmentUUID().equals(appointmentUUID))
+                .findFirst().orElseThrow(() -> new NoSuchElementException("Appointment was not found"));
+    }
+
+    public Appointment findAppointmentByLicensePlateNumberAndTimeAndDay(String licensePlateNumber,LocalDateTime roundedTime){
+
+        return appointments.stream().filter(appointment -> appointment.getLicensePlateNumberOfTruck().equals(licensePlateNumber)
+        && appointment.getAppointmentTime().equals(roundedTime)
+        && appointment.getDay().equals(day)).findFirst().orElseThrow(() -> new NoSuchElementException("Appointment was not found"));
+    }
+
+
+    public Appointment addAppointment(Seller seller, LocalDateTime appointmentTime, Material material, String licensePlateNumber,
+                               Warehouse warehouse){
+
+        List<Appointment> appointmentsAtACertainHour = this.filterAppointmentsByAppointmentTime(appointmentTime);
+        this.checkIfThereAreMoreThan40AppointmentsAndIfYesThrowException(appointmentsAtACertainHour);
+        int gateNumber = generateRandomGateNumber();
+        Appointment appointment =  buildAppointmentObject(seller, appointmentTime, material, licensePlateNumber, warehouse, gateNumber);
+        appointments.add(appointment);
+        return appointment;
+    }
+
+    private int generateRandomGateNumber () {
+        return (int) (Math.random() * 10) + 1;
+    }
+
+    private Appointment buildAppointmentObject(Seller seller, LocalDateTime appointmentTime, Material material, String licensePlateNumber,
+                                               Warehouse warehouse, int gateNumber){
+
+        return new Appointment(new Appointment.AppointmentUUID(UUID.randomUUID()),
+                seller.getCustomerUUID(), this.day, gateNumber, appointmentTime,
+                material.getMaterialType(), licensePlateNumber, TruckStatus.NOTARRIVED,
+                warehouse.getWareHouseNumber(), 0, 0, null, null);
+    }
+
+
+    public Appointment weightTruckOfAnAppointment(Appointment.AppointmentUUID appointmentUUID ){
+
+        Appointment appointment = findAppointmentByAppointmentUUID(appointmentUUID);
+        appointment.proccessWeighting();
+        return appointment;
+    }
+
+
+    public Appointment receiveMaterialThroughAppointment(Appointment.AppointmentUUID appointmentUUID){
+        findAppointmentByAppointmentUUID(appointmentUUID);
+        Appointment appointment = findAppointmentByAppointmentUUID(appointmentUUID);
+        appointment.checkIfTruckHasAlreadyGottenThisStatus(TruckStatus.RECEIVE_MATERIAL);
+        return appointment;
+    }
+
+    public List<Appointment> getTrucksThatAreInside(){
+
+        return appointments.stream()
+                .filter(appointment -> appointment.getTruckStatus().ordinal() >= TruckStatus.ARRIVED.ordinal()
+                        && appointment.getTruckStatus().ordinal() < TruckStatus.LEFT.ordinal())
+                .toList();
+    }
+}
